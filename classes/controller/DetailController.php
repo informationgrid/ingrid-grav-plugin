@@ -3,6 +3,8 @@
 namespace Grav\Plugin;
 
 use Grav\Common\Grav;
+use Grav\Plugin\InGridGravUtils\Hit\Models\Hit;
+use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitInGridParser;
 use GuzzleHttp\Client;
 use RocketTheme\Toolbox\Event\Event;
 
@@ -18,7 +20,7 @@ class DetailController
     public string $cswUrl;
     public string $theme;
     public string $timezone;
-    public null|DetailMetadataISO|DetailAddressISO|DetailMetadataHTML|DetailMetadataUVP|SearchHitOpendata $hit;
+    public ?Hit $hit;
     public \stdClass $esHit;
     public array $partners;
     public string $title;
@@ -44,27 +46,12 @@ class DetailController
 
     public function getContent(): void
     {
-        $dataSourceName = null;
-        $providers = [];
-        $timestamp = null;
-
         if ($this->uuid) {
             $responseContent = $this->getResponseContent($this->configApi, $this->uuid, $this->type, $this->indexField);
             if ($responseContent) {
                 $hits = json_decode($responseContent)->hits;
                 if (count($hits) > 0) {
                     $this->esHit = $hits[0];
-                    if ($this->esHit) {
-                        $dataSourceName = ElasticsearchHelper::getValue($this->esHit, 't03_catalogue.cat_name') ?? ElasticsearchHelper::getValue($this->esHit, 'dataSourceName');
-                        $this->partners = ElasticsearchHelper::getValueArray($this->esHit, 'partner');
-                        $tmpProviders = ElasticsearchHelper::getValueArray($this->esHit, 'provider');
-                        $this->title = ElasticsearchHelper::getValue($this->esHit, 'title');
-                        foreach ($tmpProviders as $provider) {
-                            $providers[] = CodelistHelper::getCodelistEntryByIdent(['111'], $provider, $this->lang) ?? $provider;
-                        }
-                        $this->response = ElasticsearchHelper::getValue($this->esHit, 'idf');
-                        $timestamp = ElasticsearchHelper::getValue($this->esHit, 'modified');
-                    }
                 }
             }
         } else if ($this->cswUrl) {
@@ -81,33 +68,26 @@ class DetailController
             Grav::instance()->fireEvent('onThemeDetailHitMetadataWithOtherParamsEvent', $event);
         }
 
-        if (isset($this->response)) {
-            $content = simplexml_load_string($this->response);
-            IdfHelper::registerNamespaces($content);
-
-            if ($this->type == "address") {
-                if ($this->uuid) {
-                    $parser = new DetailAddress($this->theme);
-                    $this->hit = $parser->parse($content, $this->uuid);
-                }
-            } else {
-                $parser = new DetailMetadata($this->theme);
-                $this->hit = $parser->parse($content, $this->uuid, $dataSourceName, $providers, $timestamp);
-                if (isset($this->hit)) {
-                    $event = new Event([
-                        'hit' => $this->hit,
-                        'esHit' => $this->esHit,
-                        'content' => $content,
-                        'lang' => $this->lang,
-                    ]);
-                    $this->grav->fireEvent('onThemeDetailMetadataEvent', $event);
-                    if (isset($this->hit->langCode) && $this->hit->langCode == 'en') {
-                        $this->lang = $this->hit->langCode;
-                    }
-                }
+        if (isset($this->esHit)) {
+            switch (ElasticsearchHelper::getValue($this->esHit, 'metadata.data_type')) {
+                case 'INGRID':
+                    $this->hit = HitInGridParser::parseHits($this->esHit, $this->lang);
+                    break;
+                default;
+                    $this->hit = HitParser::parseHits($this->esHit, $this->lang);
+                    break;
             }
-        } elseif (isset($this->esHit)) {
-            $this->hit = SearchHitParserOpendata::parseHits($this->esHit, $this->lang);
+
+            $event = new Event([
+                'hit' => $this->hit,
+                'esHit' => $this->esHit,
+                'lang' => $this->lang,
+            ]);
+
+            $this->grav->fireEvent('onThemeDetailMetadataEvent', $event);
+            if (isset($this->hit->langCode) && $this->hit->langCode == 'en') {
+                $this->lang = $this->hit->langCode;
+            }
         }
     }
 

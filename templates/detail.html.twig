@@ -28,9 +28,9 @@
             {% include 'partials/detail/address/detail_address.html.twig' %}
         {% elseif detail_type == "metadata" %}
             {% if hit.metadata %}
-                {% include 'partials/detail/opendata/detail_opendata.html.twig' %}
-            {% else %}
                 {% include 'partials/detail/metadata/detail_metadata.html.twig' %}
+            {% else %}
+                {% include 'partials/detail/opendata/detail_opendata.html.twig' %}
             {% endif %}
         {% else %}
             {{ default_macros.render_error_msg("Keine Detailinformationen verfügbar.") }}

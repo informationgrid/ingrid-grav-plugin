@@ -3,6 +3,10 @@
 namespace Grav\Plugin;
 
 use Grav\Common\Grav;
+use Grav\Plugin\InGridGravUtils\Hit\Models\Hit;
+use Grav\Plugin\InGridGravUtils\Hit\Models\HitInGrid;
+use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitInGridParser;
+use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitParser;
 
 class SearchResponseTransformer
 {
@@ -280,18 +284,23 @@ class SearchResponseTransformer
         return '?' . join('&', $query_string);
     }
 
-    private static function parseHit($esHit, string $lang, string $theme): null|SearchResultHit|SearchHitOpendata
+    private static function parseHit($esHit, string $lang, string $theme): null|SearchResultHit|Hit
     {
         switch ($theme) {
             case 'uvp':
             case 'uvp-ni':
                 return SearchResultParserClassicUVP::parseHits($esHit, $lang);
             default:
-                if (ElasticsearchHelper::isCurrentIndexFormat($esHit)) {
-                    return SearchResultParserClassicISO::parseHits($esHit, $lang);
-                } else {
-                    return SearchHitParserOpendata::parseHits($esHit, $lang);
+
+                switch (ElasticsearchHelper::getValue($esHit, 'metadata.data_type')) {
+                    case 'INGRID':
+                        $hit = HitInGridParser::parseHits($esHit, $lang);
+                        break;
+                    default;
+                        $hit = HitParser::parseHits($esHit, $lang);
+                        break;
                 }
+                return $hit;
         }
     }
 
