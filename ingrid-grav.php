@@ -736,6 +736,8 @@ class InGridGravPlugin extends Plugin
                 $twig->twig_vars['timezone'] = !empty($detail->timezone) ? $detail->timezone : 'Europe/Berlin';
                 $twig->twig_vars['csw_url'] = $this->config()['csw']['url'];
                 $twig->twig_vars['rdf_url'] = $this->config()['rdf']['url'];
+                $twig->twig_vars['catalog_id'] = $detail->catalogId;
+                $twig->twig_vars['record_id'] = $detail->recordId;
             } else {
                 $twig->twig_vars['hit'] = [];
             }

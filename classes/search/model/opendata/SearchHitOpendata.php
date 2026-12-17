@@ -25,6 +25,8 @@ readonly class SearchHitOpendata
         public ?array $partners,
         public ?string $dataSourceName,
         public ?array $providers,
+        public ?string $catalogId = null,
+        public ?string $recordId = null,
     )
     {
     }

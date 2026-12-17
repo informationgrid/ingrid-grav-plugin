@@ -17,8 +17,8 @@ en:
       URL_HELP: Trage Sie hier die URL zum Interface-CSW ein.
     RDF:
       TITLE: RDF
-      URL: Link zum Interface-RDF
-      URL_HELP: Trage Sie hier die URL zum Interface-RDF ein.
+      URL: Link to the RDF representation
+      URL_HELP: 'URL to the RDF representation. Placeholders: {catalogId} (or $catalogId) and {uuid} (or $uuid), e.g. https://<HOST>/ingrid-api/ogc/records/collections/{catalogId}/items/{uuid}?f=geodcat. Without a {uuid} placeholder the UUID is appended to the URL.'
     SNS:
       SIMILAR_TERMS:
         TITLE: SNS
@@ -43,8 +43,8 @@ de:
       URL_HELP: Trage Sie hier die URL zum Interface-CSW ein.
     RDF:
       TITLE: RDF
-      URL: Link zum Interface-RDF
-      URL_HELP: Trage Sie hier die URL zum Interface-RDF ein.
+      URL: Link zur RDF-Darstellung
+      URL_HELP: 'Tragen Sie hier die URL zur RDF-Darstellung ein. Platzhalter: {catalogId} (oder $catalogId) und {uuid} (oder $uuid), z.B. https://<HOST>/ingrid-api/ogc/records/collections/{catalogId}/items/{uuid}?f=geodcat. Ohne Platzhalter {uuid} wird die UUID an die URL angehängt.'
     SNS:
       SIMILAR_TERMS:
         TITLE: SNS

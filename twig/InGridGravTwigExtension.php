@@ -24,7 +24,24 @@ class InGridGravTwigExtension extends GravExtension
             new \Twig_SimpleFunction('urlDecode', [$this, 'urlDecode']),
             new \Twig_SimpleFunction('hasFacets', [$this, 'hasFacets']),
             new \Twig_SimpleFunction('signatureUrl', [$this, 'signatureUrl']),
+            new \Twig_SimpleFunction('rdfLink', [$this, 'rdfLink']),
         ];
+    }
+
+    /**
+     * Builds the RDF link from the configured URL (plugins.ingrid-grav.rdf.url).
+     * Supported placeholders: $catalogId / {catalogId} and $uuid / {uuid}.
+     *
+     * The {uuid} placeholder is filled with the index document id ($recordId), which the
+     * InGrid-API uses to find the record. For ISO records it equals the UUID, for opendata
+     * records it differs from the displayed id. URLs without placeholder get $uuid appended
+     * as before.
+     */
+    public function rdfLink(?string $uuid, ?string $catalogId = null, ?string $recordId = null): ?string
+    {
+        $url = $this->grav['config']->get('plugins.ingrid-grav.rdf.url');
+        $id = UrlPlaceholderHelper::hasPlaceholder($url, 'uuid') && !empty($recordId) ? $recordId : $uuid;
+        return UrlPlaceholderHelper::resolve($url, ['catalogId' => $catalogId, 'uuid' => $id], 'uuid');
     }
 
     public function hasFacets(FacetResult $facet): bool

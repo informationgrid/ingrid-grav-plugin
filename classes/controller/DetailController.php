@@ -24,6 +24,8 @@ class DetailController
     public string $title;
     public string $indexField;
     public ?string $response;
+    public ?string $catalogId = null;
+    public ?string $recordId = null;
 
     public function __construct(Grav $grav, string $api)
     {
@@ -56,6 +58,8 @@ class DetailController
                     $this->esHit = $hits[0];
                     if ($this->esHit) {
                         $dataSourceName = ElasticsearchHelper::getValue($this->esHit, 't03_catalogue.cat_name') ?? ElasticsearchHelper::getValue($this->esHit, 'dataSourceName');
+                        $this->catalogId = ElasticsearchHelper::getValue($this->esHit, 'iPlugId');
+                        $this->recordId = $this->esHit->_id ?? null;
                         $this->partners = ElasticsearchHelper::getValueArray($this->esHit, 'partner');
                         $tmpProviders = ElasticsearchHelper::getValueArray($this->esHit, 'provider');
                         $this->title = ElasticsearchHelper::getValue($this->esHit, 'title');

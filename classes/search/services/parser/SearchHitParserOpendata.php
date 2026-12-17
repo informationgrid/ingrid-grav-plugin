@@ -27,6 +27,7 @@ class SearchHitParserOpendata
         $temporal = self::getTemporal($esHit, $lang);
         $partners = ElasticsearchHelper::getValueArray($esHit, 'partner');
         $dataSourceName = ElasticsearchHelper::getValue($esHit, 'dataSourceName');
+        $catalogId = ElasticsearchHelper::getValue($esHit, 'iPlugId');
         $providers = array_map(function ($provider) use ($lang) {
             return CodelistHelper::getCodelistEntryByIdent('111', $provider, $lang);
         },
@@ -52,7 +53,9 @@ class SearchHitParserOpendata
             $temporal,
             $partners,
             $dataSourceName,
-            $providers
+            $providers,
+            $catalogId,
+            $esHit->_id ?? null
         );
     }
 
