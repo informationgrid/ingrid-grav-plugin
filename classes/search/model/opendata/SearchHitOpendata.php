@@ -25,6 +25,7 @@ readonly class SearchHitOpendata
         public ?array $partners,
         public ?string $dataSourceName,
         public ?array $providers,
+        public string $class = "OPENDATA",
     )
     {
     }

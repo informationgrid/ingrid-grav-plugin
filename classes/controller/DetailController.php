@@ -4,7 +4,11 @@ namespace Grav\Plugin;
 
 use Grav\Common\Grav;
 use Grav\Plugin\InGridGravUtils\Hit\Models\Hit;
-use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitInGridParser;
+use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitMetadataParser;
+use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitOpendataParser;
+use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitParser;
+use Grav\Plugin\InGridGravUtils\Hit\Transformers\SearchHitDetailParserMetadata;
+use Grav\Plugin\InGridGravUtils\Hit\Transformers\SearchHitParserMetadata;
 use GuzzleHttp\Client;
 use RocketTheme\Toolbox\Event\Event;
 
@@ -20,7 +24,7 @@ class DetailController
     public string $cswUrl;
     public string $theme;
     public string $timezone;
-    public ?Hit $hit;
+    public null|DetailMetadataISO|DetailAddressISO|DetailMetadataHTML|DetailMetadataUVP|SearchHitOpendata $hit;
     public \stdClass $esHit;
     public array $partners;
     public string $title;
@@ -71,10 +75,40 @@ class DetailController
         if (isset($this->esHit)) {
             switch (ElasticsearchHelper::getValue($this->esHit, 'metadata.data_type')) {
                 case 'INGRID':
-                    $this->hit = HitInGridParser::parseHits($this->esHit, $this->lang);
+                    $metadataHit = HitMetadataParser::parseHits($this->esHit, $this->lang);
+                    $this->hit = SearchHitDetailParserMetadata::parseHits($metadataHit, $this->lang);
+                    break;
+                case 'OPENDATA':
+                    $opendataHit = HitOpendataParser::parseHits($this->esHit, $this->lang);
+                    $this->hit = \Grav\Plugin\InGridGravUtils\Hit\Transformers\SearchHitParserOpendata::parseHits($opendataHit, $this->lang);
                     break;
                 default;
-                    $this->hit = HitParser::parseHits($this->esHit, $this->lang);
+                    if ($this->esHit) {
+                        $dataSourceName = ElasticsearchHelper::getValue($this->esHit, 't03_catalogue.cat_name') ?? ElasticsearchHelper::getValue($this->esHit, 'dataSourceName');
+                        $this->partners = ElasticsearchHelper::getValueArray($this->esHit, 'partner');
+                        $tmpProviders = ElasticsearchHelper::getValueArray($this->esHit, 'provider');
+                        $this->title = ElasticsearchHelper::getValue($this->esHit, 'title');
+                        foreach ($tmpProviders as $provider) {
+                            $providers[] = CodelistHelper::getCodelistEntryByIdent(['111'], $provider, $this->lang) ?? $provider;
+                        }
+                        $this->response = ElasticsearchHelper::getValue($this->esHit, 'idf');
+                        $timestamp = ElasticsearchHelper::getValue($this->esHit, 'modified');
+                    }
+                    if (isset($this->response)) {
+                        $content = simplexml_load_string($this->response);
+                        IdfHelper::registerNamespaces($content);
+                        if ($this->type == "address") {
+                            if ($this->uuid) {
+                                $parser = new DetailAddress($this->theme);
+                                $this->hit = $parser->parse($content, $this->uuid);
+                            }
+                        } else {
+                            $parser = new DetailMetadata($this->theme);
+                            $this->hit = $parser->parse($content, $this->uuid, $dataSourceName, $providers, $timestamp);
+                        }
+                    } else {
+                        $this->hit = SearchHitParserOpendata::parseHits($this->esHit, $this->lang);
+                    }
                     break;
             }
 

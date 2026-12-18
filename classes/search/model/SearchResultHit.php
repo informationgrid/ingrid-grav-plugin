@@ -12,5 +12,6 @@ use AllowDynamicProperties;
     public function __construct(string $title)
     {
         $this->title = $title;
+        $this->class = "METADATA";
     }
 }

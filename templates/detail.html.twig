@@ -27,11 +27,12 @@
         {% elseif detail_type == "address" %}
             {% include 'partials/detail/address/detail_address.html.twig' %}
         {% elseif detail_type == "metadata" %}
-            {% if hit.metadata %}
-                {% include 'partials/detail/metadata/detail_metadata.html.twig' %}
-            {% else %}
-                {% include 'partials/detail/opendata/detail_opendata.html.twig' %}
-            {% endif %}
+            {% switch hit.class %}
+                {% case 'METADATA' %}
+                    {% include 'partials/detail/metadata/detail_metadata.html.twig' %}
+                {% case 'OPENDATA' %}
+                    {% include 'partials/detail/opendata/detail_opendata.html.twig' %}
+            {% endswitch %}
         {% else %}
             {{ default_macros.render_error_msg("Keine Detailinformationen verfügbar.") }}
         {% endif %}

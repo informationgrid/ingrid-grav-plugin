@@ -4,9 +4,11 @@ namespace Grav\Plugin;
 
 use Grav\Common\Grav;
 use Grav\Plugin\InGridGravUtils\Hit\Models\Hit;
-use Grav\Plugin\InGridGravUtils\Hit\Models\HitInGrid;
-use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitInGridParser;
+use Grav\Plugin\InGridGravUtils\Hit\Models\HitMetadata;
+use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitMetadataParser;
+use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitOpendataParser;
 use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitParser;
+use Grav\Plugin\InGridGravUtils\Hit\Transformers\SearchHitParserMetadata;
 
 class SearchResponseTransformer
 {
@@ -284,21 +286,26 @@ class SearchResponseTransformer
         return '?' . join('&', $query_string);
     }
 
-    private static function parseHit($esHit, string $lang, string $theme): null|SearchResultHit|Hit
+    private static function parseHit($esHit, string $lang, string $theme): null|SearchResultHit|SearchHitOpendata|Hit
     {
         switch ($theme) {
             case 'uvp':
             case 'uvp-ni':
                 return SearchResultParserClassicUVP::parseHits($esHit, $lang);
             default:
-
                 switch (ElasticsearchHelper::getValue($esHit, 'metadata.data_type')) {
                     case 'INGRID':
-                        $hit = HitInGridParser::parseHits($esHit, $lang);
-                        break;
+                        $metadataHit = HitMetadataParser::parseHits($esHit, $lang);
+                        return SearchHitParserMetadata::parseHits($metadataHit, $lang);
+                    case 'OPENDATA':
+                        $opendataHit = HitOpendataParser::parseHits($esHit, $lang);
+                        return \Grav\Plugin\InGridGravUtils\Hit\Transformers\SearchHitParserOpendata::parseHits($opendataHit, $lang);
                     default;
-                        $hit = HitParser::parseHits($esHit, $lang);
-                        break;
+                        if (ElasticsearchHelper::isCurrentIndexFormat($esHit)) {
+                            return SearchResultParserClassicISO::parseHits($esHit, $lang);
+                        } else {
+                            return SearchHitParserOpendata::parseHits($esHit, $lang);
+                        }
                 }
                 return $hit;
         }
