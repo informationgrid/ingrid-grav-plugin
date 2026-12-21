@@ -4,9 +4,11 @@ namespace Grav\Plugin;
 
 use Grav\Common\Grav;
 use Grav\Plugin\InGridGravUtils\Hit\Models\Hit;
+use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitAddressParser;
 use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitMetadataParser;
 use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitOpendataParser;
 use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitParser;
+use Grav\Plugin\InGridGravUtils\Hit\Transformers\SearchHitDetailParserAddress;
 use Grav\Plugin\InGridGravUtils\Hit\Transformers\SearchHitDetailParserMetadata;
 use Grav\Plugin\InGridGravUtils\Hit\Transformers\SearchHitParserMetadata;
 use GuzzleHttp\Client;
@@ -81,6 +83,10 @@ class DetailController
                 case 'OPENDATA':
                     $opendataHit = HitOpendataParser::parseHits($this->esHit, $this->lang);
                     $this->hit = \Grav\Plugin\InGridGravUtils\Hit\Transformers\SearchHitParserOpendata::parseHits($opendataHit, $this->lang);
+                    break;
+                case 'ADDRESS':
+                    $addressHit = HitAddressParser::parseHits($this->esHit, $this->lang);
+                    $this->hit = SearchHitDetailParserAddress::parseHits($addressHit, $this->lang);
                     break;
                 default;
                     if ($this->esHit) {
@@ -208,7 +214,7 @@ class DetailController
 
         $datatype = '-datatype:address';
         if ($type == 'address') {
-            $datatype = 'datatype:address';
+            $datatype = '(datatype:address OR metadata.data_type:ADDRESS)';
         }
         $queryString = array("query_string" => array (
                 "query" => '(' . $indexField . ':"' . $uuid . '" OR id:"' . $uuid . '") ' . $datatype,

@@ -5,9 +5,11 @@ namespace Grav\Plugin;
 use Grav\Common\Grav;
 use Grav\Plugin\InGridGravUtils\Hit\Models\Hit;
 use Grav\Plugin\InGridGravUtils\Hit\Models\HitMetadata;
+use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitAddressParser;
 use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitMetadataParser;
 use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitOpendataParser;
 use Grav\Plugin\InGridGravUtils\Hit\Parsers\HitParser;
+use Grav\Plugin\InGridGravUtils\Hit\Transformers\SearchHitParserAddress;
 use Grav\Plugin\InGridGravUtils\Hit\Transformers\SearchHitParserMetadata;
 
 class SearchResponseTransformer
@@ -300,6 +302,9 @@ class SearchResponseTransformer
                     case 'OPENDATA':
                         $opendataHit = HitOpendataParser::parseHits($esHit, $lang);
                         return \Grav\Plugin\InGridGravUtils\Hit\Transformers\SearchHitParserOpendata::parseHits($opendataHit, $lang);
+                    case 'ADDRESS':
+                        $addressHit = HitAddressParser::parseHits($esHit, $lang);
+                        return SearchHitParserAddress::parseHits($addressHit, $lang);
                     default;
                         if (ElasticsearchHelper::isCurrentIndexFormat($esHit)) {
                             return SearchResultParserClassicISO::parseHits($esHit, $lang);
